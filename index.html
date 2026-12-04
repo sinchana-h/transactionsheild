@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e1424">
+<title>LedgerLock: write-skew-proof transaction engine</title>
+<meta name="description" content="A transactional storage engine that prevents write-skew anomalies, with a live demo of how weaker isolation levels corrupt data.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <h1>LedgerLock</h1>
+      <p class="sub">2 transactions, 1 shared rule, simulated in your browser</p>
+    </div>
+    <div class="live"><i></i>Engine live</div>
+  </header>
+
+  <section class="card hero" id="sumBox" aria-label="Shared balance">
+    <div class="row">
+      <div><span class="label" id="rule"></span><strong class="big" id="sum"></strong></div>
+      <em class="badge" id="sumState"></em>
+    </div>
+    <div class="gauge" aria-hidden="true"><i id="gauge"></i></div>
+    <div class="row split"><span><span id="lblA"></span> <b id="balA"></b></span><span><span id="lblB"></span> <b id="balB"></b></span></div>
+  </section>
+
+  <section class="card" aria-label="Controls">
+    <div class="seg" id="scSeg" role="group" aria-label="Scenario">
+      <button data-v="bank" aria-pressed="true">Banking</button>
+      <button data-v="stock" aria-pressed="false">Inventory</button>
+    </div>
+    <div class="seg three" id="modeSeg" role="group" aria-label="Isolation level">
+      <button data-v="RC" aria-pressed="false">Read Committed</button>
+      <button data-v="SI" aria-pressed="false">Snapshot</button>
+      <button data-v="SSI" aria-pressed="true">Serializable</button>
+    </div>
+    <div class="btn-grid">
+      <button class="btn coral" id="runBtn">Run both transactions</button>
+      <button class="btn blue" id="stepBtn">Step through</button>
+      <button class="btn outline wide" id="resetBtn">Reset</button>
+    </div>
+    <p class="note" id="modeNote"></p>
+  </section>
+
+  <section class="card" aria-label="Timeline">
+    <div class="tl-head"><div id="h0"></div><div class="axis">time</div><div id="h1"></div></div>
+    <ol class="timeline" id="timeline" aria-label="Transaction timeline"></ol>
+    <div class="verdict" id="verdict" role="status" aria-live="polite"></div>
+  </section>
+
+  <div class="stats">
+    <div class="stat"><span>Committed</span><strong id="stCommit">0</strong></div>
+    <div class="stat"><span>Aborted</span><strong id="stAbort">0</strong></div>
+    <div class="stat"><span>Declined</span><strong id="stDecl">0</strong></div>
+    <div class="stat"><span>Engine version</span><strong id="stVer">0</strong></div>
+  </div>
+
+  <section class="card" aria-labelledby="s2">
+    <h2 id="s2">Stress test</h2>
+    <p class="note">Random interleavings under high concurrency. All three modes get the same workload.</p>
+    <div class="sliders">
+      <label>Ledger pairs <b id="pairsV">8</b><input id="pairs" type="range" min="2" max="30" value="8"></label>
+      <label>Concurrent transactions <b id="concV">8</b><input id="conc" type="range" min="2" max="20" value="8"></label>
+      <label>Total transactions <b id="txsV">300</b><input id="txs" type="range" min="50" max="1000" step="50" value="300"></label>
+    </div>
+    <button class="btn blue wide" id="stressBtn">Run stress test</button>
+    <p class="note" id="stressNote"></p>
+    <div class="results" id="results"></div>
+  </section>
+
+  <section class="how" aria-labelledby="s3">
+    <h2 id="s3">How the engine works</h2>
+    <p><b>Versioned storage.</b> Every commit writes a new version of a row. Readers never block writers.</p>
+    <p><b>Snapshot reads.</b> A transaction reads the versions that existed when it began.</p>
+    <p><b>First committer wins.</b> Two writes to the same row: the later one aborts. No lost updates.</p>
+    <p><b>Read validation at commit.</b> If anything a transaction read has changed since its snapshot, it aborts and retries on fresh data. This blocks write skew and matches running transactions one at a time.</p>
+  </section>
+</main>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
